@@ -61,7 +61,7 @@ output "role_assignment_ids" {
 output "ready" {
   description = "Always true, and depends on the custom role and every assignment. Reference it, or any other output, from the Act resource that registers this deployment: Terraform then creates that resource after the roles and destroys it before them."
   value       = true
-  depends_on  = [azurerm_role_definition.act, azurerm_role_assignment.custom, azurerm_role_assignment.builtin, module.activity_logs, module.entra_logs]
+  depends_on  = [azurerm_role_definition.act, azurerm_role_assignment.custom, azurerm_role_assignment.builtin, module.activity_logs]
 }
 
 output "deployment_version" {
@@ -89,7 +89,29 @@ output "activity_log_setting_ids" {
   value       = try(module.activity_logs[0].activity_log_setting_ids, {})
 }
 
-output "entra_diagnostic_setting_id" {
-  description = "Resource ID of the tenant's Entra ID diagnostic setting, null without `entra_logs`."
-  value       = one(module.entra_logs[*].diagnostic_setting_id)
+output "entra_admin_step" {
+  description = "With entra_logs and logs_event_hub: what an Entra admin needs to create the tenant's Entra ID diagnostic setting that streams to Act's Event Hub. The root module never creates that setting; the `entra-logs` submodule does."
+  value = local.entra_rule_id == null ? null : {
+    namespace_id          = module.activity_logs[0].namespace_id
+    event_hub_name        = local.entra_logs_hub
+    authorization_rule_id = local.entra_rule_id
+    log_categories        = local.entra_categories
+    setting_name          = local.entra_setting
+    rule_requirements     = "The rule needs Manage, Send and Listen rights (RootManageSharedAccessKey has all three). The Entra admin needs Microsoft.EventHub/namespaces/authorizationRules/listKeys/action on it, for example Contributor on the namespace, and the Security Administrator or Global Administrator role in Entra ID."
+    portal_path           = "Microsoft Entra admin center > Monitoring and health > Diagnostic settings > Add diagnostic setting"
+    az_rest_command = "az rest --method put --url 'https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings/${local.entra_setting}?api-version=2017-04-01-preview' --body '${jsonencode({
+      properties = {
+        eventHubAuthorizationRuleId = local.entra_rule_id
+        eventHubName                = local.entra_logs_hub
+        logs                        = [for category in local.entra_categories : { category = category, enabled = true }]
+      }
+    })}'"
+    terraform_snippet = join("\n", concat([
+      "resource \"azurerm_monitor_aad_diagnostic_setting\" \"act\" {",
+      "  name                           = \"${local.entra_setting}\"",
+      "  eventhub_authorization_rule_id = \"${local.entra_rule_id}\"",
+      "  eventhub_name                  = \"${local.entra_logs_hub}\"",
+      ], flatten([for category in local.entra_categories : ["  enabled_log {", "    category = \"${category}\"", "  }"]]), ["}"]
+    ))
+  }
 }

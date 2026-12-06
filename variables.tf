@@ -82,13 +82,13 @@ variable "custom_role_name" {
 }
 
 variable "logs_event_hub" {
-  description = "Where Act's log Event Hub lives. Set it with `activity_logs` or `entra_logs` in `permission_groups` and the root module builds the whole log pipeline; it is rejected without those groups. Left null, those groups change nothing here and the `activity-logs` and `entra-logs` submodules apply as before. Takes `subscription_id` (the subscription the azurerm provider is configured for) and `location` (an Azure region name, default `westus`). The module creates the resource group, the namespace with its hubs, Act's receiver access, the activity log diagnostic setting on every subscription in scope with `activity_logs`, and the tenant's Entra ID diagnostic setting with `entra_logs`, which needs the Security Administrator or Global Administrator role in Entra ID. The `event_hub_namespace_id` output feeds the `storage-account-logs` submodule."
+  description = "Where Act's log Event Hub lives. Set it with `activity_logs` or `entra_logs` in `permission_groups`; it is rejected without those groups. Left null, those groups change nothing here and the `activity-logs` and `entra-logs` submodules apply as before. Takes `subscription_id` (the subscription the azurerm provider is configured for), `location` (an Azure region name, default `westus`) and, optionally, `namespace_id` of a cloud-events namespace that already exists for this deployment, tagged `act:purpose` = `cloud-events` and `act:connection-id` = `deployment_id` and holding the hubs the log types need, which the module then reuses without creating anything in it. Without `namespace_id` the module creates the resource group, the namespace with its hubs, and Act's receiver access, with no management lock, and with `activity_logs` the activity log diagnostic setting on every subscription in scope. Act never writes the tenant's Entra ID setting: with `entra_logs` the `entra_admin_step` output gives an Entra administrator the values to create it, or apply the `entra-logs` submodule. The `event_hub_namespace_id` output feeds the `storage-account-logs` submodule."
   type        = any
   default     = null
 
   validation {
-    condition     = var.logs_event_hub == null || (can(keys(var.logs_event_hub)) && alltrue([for key in try(keys(var.logs_event_hub), []) : contains(["subscription_id", "location"], key)]))
-    error_message = "logs_event_hub takes subscription_id and location only."
+    condition     = var.logs_event_hub == null || (can(keys(var.logs_event_hub)) && alltrue([for key in try(keys(var.logs_event_hub), []) : contains(["subscription_id", "location", "namespace_id"], key)]))
+    error_message = "logs_event_hub takes subscription_id, location and namespace_id only."
   }
   validation {
     condition     = var.logs_event_hub == null || can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", var.logs_event_hub.subscription_id))
@@ -97,5 +97,9 @@ variable "logs_event_hub" {
   validation {
     condition     = var.logs_event_hub == null || try(var.logs_event_hub.location, null) == null || can(regex("^[a-zA-Z0-9]+$", var.logs_event_hub.location))
     error_message = "logs_event_hub.location must be an Azure region name, for example westus."
+  }
+  validation {
+    condition     = var.logs_event_hub == null || try(var.logs_event_hub.namespace_id, null) == null || can(regex("(?i)^/subscriptions/[0-9a-f-]{36}/resourcegroups/[^/]+/providers/microsoft\\.eventhub/namespaces/[^/]+$", var.logs_event_hub.namespace_id))
+    error_message = "logs_event_hub.namespace_id must be an Event Hub namespace resource ID."
   }
 }

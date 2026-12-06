@@ -1,6 +1,6 @@
 locals {
   deployment12        = substr(replace(lower(var.deployment_id), "-", ""), 0, 12)
-  namespace_name      = coalesce(var.namespace_name, "act-events-${var.location}-${local.deployment12}")
+  new_namespace_name  = coalesce(var.namespace_name, "act-events-${var.location}-${local.deployment12}")
   resource_group_name = coalesce(var.resource_group_name, "act-cloud-events-${local.deployment12}-rg")
   setting_name        = "act-cloud-events-${local.deployment12}"
 
@@ -25,11 +25,15 @@ locals {
     "act:connection-id" = lower(var.deployment_id)
   })
 
-  root_manage_rule_id = "${azurerm_eventhub_namespace.act.id}/authorizationRules/RootManageSharedAccessKey"
+  create_namespace    = var.existing_namespace_id == null
+  namespace_id        = local.create_namespace ? azurerm_eventhub_namespace.act[0].id : var.existing_namespace_id
+  namespace_name      = local.create_namespace ? azurerm_eventhub_namespace.act[0].name : split("/", var.existing_namespace_id)[8]
+  namespace_group     = local.create_namespace ? azurerm_eventhub_namespace.act[0].resource_group_name : split("/", var.existing_namespace_id)[4]
+  root_manage_rule_id = "${local.namespace_id}/authorizationRules/RootManageSharedAccessKey"
 }
 
 resource "azurerm_resource_group" "act" {
-  count = var.create_resource_group ? 1 : 0
+  count = local.create_namespace && var.create_resource_group ? 1 : 0
 
   name     = local.resource_group_name
   location = var.location
@@ -37,13 +41,15 @@ resource "azurerm_resource_group" "act" {
 }
 
 data "azurerm_resource_group" "existing" {
-  count = var.create_resource_group ? 0 : 1
+  count = local.create_namespace && !var.create_resource_group ? 1 : 0
 
   name = local.resource_group_name
 }
 
 resource "azurerm_eventhub_namespace" "act" {
-  name                     = local.namespace_name
+  count = local.create_namespace ? 1 : 0
+
+  name                     = local.new_namespace_name
   resource_group_name      = var.create_resource_group ? azurerm_resource_group.act[0].name : data.azurerm_resource_group.existing[0].name
   location                 = var.location
   sku                      = "Standard"
@@ -55,25 +61,29 @@ resource "azurerm_eventhub_namespace" "act" {
 }
 
 resource "azurerm_eventhub" "act" {
-  for_each = local.cloud_events_hubs
+  for_each = local.create_namespace ? local.cloud_events_hubs : {}
 
   name              = each.value
-  namespace_id      = azurerm_eventhub_namespace.act.id
+  namespace_id      = local.namespace_id
   partition_count   = local.partition_count
   message_retention = local.message_retention_days
 }
 
 resource "azurerm_eventhub_namespace_authorization_rule" "logs_writer" {
+  count = local.create_namespace ? 1 : 0
+
   name                = "act-logs-writer"
-  namespace_name      = azurerm_eventhub_namespace.act.name
-  resource_group_name = azurerm_eventhub_namespace.act.resource_group_name
+  namespace_name      = local.namespace_name
+  resource_group_name = local.namespace_group
   send                = true
   listen              = false
   manage              = false
 }
 
 resource "azurerm_role_assignment" "receiver" {
-  scope                            = azurerm_eventhub_namespace.act.id
+  count = local.create_namespace ? 1 : 0
+
+  scope                            = local.namespace_id
   role_definition_name             = "Azure Event Hubs Data Receiver"
   principal_id                     = var.service_principal_id
   principal_type                   = "ServicePrincipal"
@@ -81,14 +91,40 @@ resource "azurerm_role_assignment" "receiver" {
 }
 
 resource "azurerm_management_lock" "namespace" {
-  count = var.lock_namespace ? 1 : 0
+  count = local.create_namespace && var.lock_namespace ? 1 : 0
 
   name       = "act-cloud-events"
-  scope      = azurerm_eventhub_namespace.act.id
+  scope      = local.namespace_id
   lock_level = "CanNotDelete"
   notes      = "Act reads cloud events from this namespace."
 
   depends_on = [azurerm_eventhub.act, azurerm_eventhub_namespace_authorization_rule.logs_writer, azurerm_role_assignment.receiver]
+}
+
+data "azurerm_eventhub_namespace" "existing" {
+  count = local.create_namespace ? 0 : 1
+
+  name                = local.namespace_name
+  resource_group_name = local.namespace_group
+
+  lifecycle {
+    postcondition {
+      condition     = lower(try(self.tags["act:purpose"], "")) == "cloud-events"
+      error_message = "existing_namespace_id is not a cloud-events namespace: its act:purpose tag must be cloud-events."
+    }
+    postcondition {
+      condition     = lower(try(self.tags["act:connection-id"], "")) == lower(var.deployment_id)
+      error_message = "existing_namespace_id belongs to another deployment: its act:connection-id tag must be this deployment_id."
+    }
+  }
+}
+
+data "azurerm_eventhub" "existing_activity_logs" {
+  count = local.create_namespace ? 0 : 1
+
+  name                = local.cloud_events_hubs.activity_logs
+  namespace_name      = data.azurerm_eventhub_namespace.existing[0].name
+  resource_group_name = data.azurerm_eventhub_namespace.existing[0].resource_group_name
 }
 
 data "azurerm_management_group" "scope" {
@@ -103,7 +139,7 @@ resource "azurerm_monitor_diagnostic_setting" "activity_logs" {
   name                           = local.setting_name
   target_resource_id             = "/subscriptions/${each.key}"
   eventhub_authorization_rule_id = local.root_manage_rule_id
-  eventhub_name                  = azurerm_eventhub.act["activity_logs"].name
+  eventhub_name                  = local.cloud_events_hubs.activity_logs
 
   dynamic "enabled_log" {
     for_each = local.activity_log_categories
@@ -116,5 +152,20 @@ resource "azurerm_monitor_diagnostic_setting" "activity_logs" {
     ignore_changes = [storage_account_id, log_analytics_workspace_id, log_analytics_destination_type, partner_solution_id]
   }
 
-  depends_on = [azurerm_role_assignment.receiver]
+  depends_on = [azurerm_eventhub.act, azurerm_role_assignment.receiver, data.azurerm_eventhub.existing_activity_logs]
+}
+
+moved {
+  from = azurerm_eventhub_namespace.act
+  to   = azurerm_eventhub_namespace.act[0]
+}
+
+moved {
+  from = azurerm_eventhub_namespace_authorization_rule.logs_writer
+  to   = azurerm_eventhub_namespace_authorization_rule.logs_writer[0]
+}
+
+moved {
+  from = azurerm_role_assignment.receiver
+  to   = azurerm_role_assignment.receiver[0]
 }

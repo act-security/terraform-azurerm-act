@@ -28,7 +28,7 @@ output "activity_log_setting_ids" {
   value       = module.act.activity_log_setting_ids
 }
 
-output "entra_diagnostic_setting_id" {
-  description = "The tenant's Entra ID diagnostic setting."
-  value       = module.act.entra_diagnostic_setting_id
+output "entra_admin_step" {
+  description = "What an Entra administrator needs to create the tenant's Entra ID diagnostic setting."
+  value       = module.act.entra_admin_step
 }
