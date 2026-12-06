@@ -73,7 +73,7 @@ resource "azurerm_role_definition" "act" {
     }
 
     precondition {
-      condition     = var.logs_event_hub == null || try(var.logs_event_hub.namespace_id, null) != null || lower(data.azurerm_client_config.current.subscription_id) == lower(var.logs_event_hub.subscription_id)
+      condition     = var.logs_event_hub == null || try(var.logs_event_hub.namespace_id, null) != null || lower(data.azurerm_client_config.current.subscription_id) == lower(try(var.logs_event_hub.subscription_id, ""))
       error_message = "logs_event_hub.subscription_id must be the subscription the azurerm provider is configured for."
     }
 
