@@ -51,7 +51,7 @@ variable "management_group_id" {
 }
 
 variable "permission_groups" {
-  description = "The deployment's full set of permission groups, each set to {}: `access_map` (always on), `kubernetes`, `activity_logs` and `entra_logs`, as Act's onboarding lists them. Null keeps the original layout: the custom role plus Reader and the AKS roles as built-in assignments. Any map switches to permission groups: the custom role holds Reader's `*/read`, and with `kubernetes` also the AKS user credential action and an AKS RBAC Reader assignment. `activity_logs` and `entra_logs` change no role here; the `activity-logs` and `entra-logs` submodules create them."
+  description = "The deployment's full set of permission groups, each set to {}: `access_map` (always on), `kubernetes`, `activity_logs` and `entra_logs`, as Act's onboarding lists them. Null keeps the original layout: the custom role plus Reader and the AKS roles as built-in assignments. Any map switches to permission groups: the custom role holds Reader's `*/read`, and with `kubernetes` also the AKS user credential action and an AKS RBAC Reader assignment. `activity_logs` and `entra_logs` change no role here. With `logs_event_hub` the root module builds their Event Hub and diagnostic settings; without it the `activity-logs` and `entra-logs` submodules do."
   type        = any
   default     = null
 
@@ -79,4 +79,23 @@ variable "custom_role_name" {
   description = "Name of the custom role. Null uses `ActScannerRole-<deployment_id>`, the name Act looks for."
   type        = string
   default     = null
+}
+
+variable "logs_event_hub" {
+  description = "Where Act's log Event Hub lives. Set it with `activity_logs` or `entra_logs` in `permission_groups` and the root module builds the whole log pipeline; it is rejected without those groups. Left null, those groups change nothing here and the `activity-logs` and `entra-logs` submodules apply as before. Takes `subscription_id` (the subscription the azurerm provider is configured for) and `location` (an Azure region name, default `westus`). The module creates the resource group, the namespace with its hubs, Act's receiver access, the activity log diagnostic setting on every subscription in scope with `activity_logs`, and the tenant's Entra ID diagnostic setting with `entra_logs`, which needs the Security Administrator or Global Administrator role in Entra ID. The `event_hub_namespace_id` output feeds the `storage-account-logs` submodule."
+  type        = any
+  default     = null
+
+  validation {
+    condition     = var.logs_event_hub == null || (can(keys(var.logs_event_hub)) && alltrue([for key in try(keys(var.logs_event_hub), []) : contains(["subscription_id", "location"], key)]))
+    error_message = "logs_event_hub takes subscription_id and location only."
+  }
+  validation {
+    condition     = var.logs_event_hub == null || can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", var.logs_event_hub.subscription_id))
+    error_message = "logs_event_hub.subscription_id must be a subscription ID (GUID)."
+  }
+  validation {
+    condition     = var.logs_event_hub == null || try(var.logs_event_hub.location, null) == null || can(regex("^[a-zA-Z0-9]+$", var.logs_event_hub.location))
+    error_message = "logs_event_hub.location must be an Azure region name, for example westus."
+  }
 }

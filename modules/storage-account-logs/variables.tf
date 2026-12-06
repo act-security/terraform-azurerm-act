@@ -9,7 +9,7 @@ variable "storage_account_id" {
 }
 
 variable "eventhub_namespace_id" {
-  description = "Resource ID of Act's Event Hub namespace in the storage account's region, the `namespace_id` output of the `activity-logs` submodule applied in that region. The settings write to its `act-cloud-events-resource-logs` hub through its Send-only `act-logs-writer` rule."
+  description = "Resource ID of Act's Event Hub namespace in the storage account's region, the `event_hub_namespace_id` output of the root module or the `namespace_id` output of the `activity-logs` submodule, applied in that region. The settings write to its `act-cloud-events-resource-logs` hub through its Send-only `act-logs-writer` rule."
   type        = string
 
   validation {
