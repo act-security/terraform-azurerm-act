@@ -88,6 +88,10 @@ resource "azurerm_role_assignment" "receiver" {
   principal_id                     = var.service_principal_id
   principal_type                   = "ServicePrincipal"
   skip_service_principal_aad_check = true
+
+  lifecycle {
+    ignore_changes = [skip_service_principal_aad_check]
+  }
 }
 
 resource "azurerm_management_lock" "namespace" {
@@ -168,4 +172,24 @@ moved {
 moved {
   from = azurerm_role_assignment.receiver
   to   = azurerm_role_assignment.receiver[0]
+}
+
+moved {
+  from = azurerm_eventhub.resource_logs
+  to   = azurerm_eventhub.act["resource_logs"]
+}
+
+moved {
+  from = azurerm_eventhub.activity_logs
+  to   = azurerm_eventhub.act["activity_logs"]
+}
+
+moved {
+  from = azurerm_eventhub.entra_logs
+  to   = azurerm_eventhub.act["entra_logs"]
+}
+
+moved {
+  from = azurerm_eventhub.vnet_flow_logs
+  to   = azurerm_eventhub.act["vnet_flow_logs"]
 }
