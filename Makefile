@@ -53,6 +53,7 @@ validate:
 test:
 	terraform init -backend=false -input=false -no-color > /dev/null
 	terraform test -no-color
+	$(if $(SKIP_STATE_KEY_TESTS),,terraform init -backend=false -input=false -no-color -test-directory=migration-tests > /dev/null && terraform test -no-color -test-directory=migration-tests)
 
 .PHONY: workflow-lint
 workflow-lint:
@@ -73,6 +74,6 @@ help:
 	  'docs           regenerate docs/permissions.md from permissions/ and the READMEs with terraform-docs' \
 	  'docs-check     fail when docs/permissions.md or a README is stale' \
 	  'validate       terraform validate every module and example' \
-	  'test           terraform test with mock azurerm and azuread providers (Terraform 1.7 or later)' \
+	  'test           terraform test with mock providers (Terraform 1.7 or later; migration-tests needs 1.9, skipped with SKIP_STATE_KEY_TESTS=1)' \
 	  'workflow-lint  actionlint and zizmor' \
 	  'clean          remove every .terraform directory'
