@@ -105,10 +105,8 @@ jobs:
         include:
           - label: "1.7.5"
             tool: terraform@1.7.5
-            skip_state_key_tests: "1"
           - label: pinned
             tool: terraform
-            skip_state_key_tests: ""
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -124,5 +122,4 @@ jobs:
       - name: Run terraform test with mock providers
         env:
           TOOL: ${{ matrix.tool }}
-          SKIP_STATE_KEY_TESTS: ${{ matrix.skip_state_key_tests }}
         run: mise exec "$TOOL" -- make test
