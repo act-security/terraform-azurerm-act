@@ -158,18 +158,3 @@ resource "azurerm_monitor_diagnostic_setting" "activity_logs" {
 
   depends_on = [azurerm_eventhub.act, azurerm_role_assignment.receiver, data.azurerm_eventhub.existing_activity_logs]
 }
-
-moved {
-  from = azurerm_eventhub_namespace.act
-  to   = azurerm_eventhub_namespace.act[0]
-}
-
-moved {
-  from = azurerm_eventhub_namespace_authorization_rule.logs_writer
-  to   = azurerm_eventhub_namespace_authorization_rule.logs_writer[0]
-}
-
-moved {
-  from = azurerm_role_assignment.receiver
-  to   = azurerm_role_assignment.receiver[0]
-}
