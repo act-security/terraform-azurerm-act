@@ -1,5 +1,5 @@
 {
-  "deployment_version": "20261209-39e6ed27",
+  "deployment_version": "20261209-023aab2b",
   "custom_role": {
     "name_prefix": "ActScannerRole",
     "description": "Custom role for Act Security to scan Azure resources",
