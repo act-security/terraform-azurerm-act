@@ -1,6 +1,6 @@
 locals {
   deployment12        = substr(replace(lower(var.deployment_id), "-", ""), 0, 12)
-  namespace_name      = coalesce(var.namespace_name, "act-events-${var.location}-${local.deployment12}")
+  new_namespace_name  = coalesce(var.namespace_name, "act-events-${var.location}-${local.deployment12}")
   resource_group_name = coalesce(var.resource_group_name, "act-cloud-events-${local.deployment12}-rg")
   setting_name        = "act-cloud-events-${local.deployment12}"
 
@@ -43,7 +43,7 @@ data "azurerm_resource_group" "existing" {
 }
 
 resource "azurerm_eventhub_namespace" "act" {
-  name                     = local.namespace_name
+  name                     = local.new_namespace_name
   resource_group_name      = var.create_resource_group ? azurerm_resource_group.act[0].name : data.azurerm_resource_group.existing[0].name
   location                 = var.location
   sku                      = "Standard"
@@ -78,6 +78,10 @@ resource "azurerm_role_assignment" "receiver" {
   principal_id                     = var.service_principal_id
   principal_type                   = "ServicePrincipal"
   skip_service_principal_aad_check = true
+
+  lifecycle {
+    ignore_changes = [skip_service_principal_aad_check]
+  }
 }
 
 resource "azurerm_management_lock" "namespace" {
@@ -103,7 +107,7 @@ resource "azurerm_monitor_diagnostic_setting" "activity_logs" {
   name                           = local.setting_name
   target_resource_id             = "/subscriptions/${each.key}"
   eventhub_authorization_rule_id = local.root_manage_rule_id
-  eventhub_name                  = azurerm_eventhub.act["activity_logs"].name
+  eventhub_name                  = local.cloud_events_hubs.activity_logs
 
   dynamic "enabled_log" {
     for_each = local.activity_log_categories
@@ -116,5 +120,5 @@ resource "azurerm_monitor_diagnostic_setting" "activity_logs" {
     ignore_changes = [storage_account_id, log_analytics_workspace_id, log_analytics_destination_type, partner_solution_id]
   }
 
-  depends_on = [azurerm_role_assignment.receiver]
+  depends_on = [azurerm_eventhub.act, azurerm_role_assignment.receiver]
 }

@@ -17,6 +17,14 @@ locals {
 
   group_mode       = var.permission_groups != null
   requested_groups = local.group_mode ? keys(var.permission_groups) : []
+  activity_logs_on = contains(local.requested_groups, "activity_logs")
+  entra_logs_on    = contains(local.requested_groups, "entra_logs")
+  log_groups_on    = local.activity_logs_on || local.entra_logs_on
+  logs_on          = local.log_groups_on && var.logs_event_hub != null
+  entra_logs_hub   = "act-cloud-events-entra-logs"
+  entra_setting    = "act-cloud-events-${substr(replace(lower(var.deployment_id), "-", ""), 0, 12)}"
+  entra_categories = ["AuditLogs", "SignInLogs", "NonInteractiveUserSignInLogs", "ServicePrincipalSignInLogs", "ManagedIdentitySignInLogs"]
+  entra_rule_id    = local.logs_on && local.entra_logs_on ? "${module.activity_logs[0].namespace_id}/authorizationRules/RootManageSharedAccessKey" : null
   unknown_groups   = [for group in local.requested_groups : group if !contains(keys(local.groups), group)]
   role_groups      = local.group_mode ? [for group in distinct(concat(["access_map"], local.requested_groups)) : group if contains(keys(local.groups), group)] : []
 
@@ -60,6 +68,16 @@ resource "azurerm_role_definition" "act" {
     }
 
     precondition {
+      condition     = var.logs_event_hub == null || local.log_groups_on
+      error_message = "logs_event_hub is allowed only with activity_logs or entra_logs in permission_groups."
+    }
+
+    precondition {
+      condition     = var.logs_event_hub == null || lower(data.azurerm_client_config.current.subscription_id) == lower(try(var.logs_event_hub.subscription_id, ""))
+      error_message = "logs_event_hub.subscription_id must be the subscription the azurerm provider is configured for."
+    }
+
+    precondition {
       condition     = length(local.unknown_groups) == 0
       error_message = "permission_groups has unknown groups: ${join(", ", local.unknown_groups)}. Valid groups: ${join(", ", keys(local.groups))}."
     }
@@ -82,4 +100,16 @@ resource "azurerm_role_assignment" "builtin" {
   principal_id                     = var.service_principal_id
   principal_type                   = "ServicePrincipal"
   skip_service_principal_aad_check = true
+}
+
+module "activity_logs" {
+  source = "./modules/activity-logs"
+  count  = local.logs_on ? 1 : 0
+
+  deployment_id        = var.deployment_id
+  service_principal_id = var.service_principal_id
+  location             = lower(coalesce(try(var.logs_event_hub.location, null), "westus"))
+  subscription_ids     = local.activity_logs_on && var.subscription_id != null ? [var.subscription_id] : []
+  management_group_id  = local.activity_logs_on ? var.management_group_id : null
+  lock_namespace       = false
 }

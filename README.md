@@ -9,7 +9,7 @@ Its inputs are the onboarding values Act issues for the deployment (deployment I
 | Check that Act's app is approved and find its service principal | `act-security/act/azurerm//modules/tenant` | Any identity that reads service principals in Microsoft Graph |
 | Roles at one subscription | `act-security/act/azurerm` with `subscription_id` | Owner or User Access Administrator on the subscription |
 | Roles at a management group and every subscription under it | `act-security/act/azurerm` with `management_group_id` | Owner or User Access Administrator on the management group |
-| Act's Event Hub and the activity log of each subscription | `act-security/act/azurerm//modules/activity-logs` | Contributor and User Access Administrator on the subscription that holds the Event Hub |
+| Act's Event Hub and the activity log of each subscription (the root module's `logs_event_hub` does this by itself) | `act-security/act/azurerm//modules/activity-logs` | Contributor and User Access Administrator on the subscription that holds the Event Hub |
 | The tenant's Entra ID logs | `act-security/act/azurerm//modules/entra-logs` | Entra Security Administrator or Global Administrator |
 | One storage account's resource logs | `act-security/act/azurerm//modules/storage-account-logs` | Monitoring Contributor on the storage account |
 
@@ -37,7 +37,29 @@ module "act" {
 }
 ```
 
-Set `management_group_id` instead of `subscription_id` to connect a management group. Pass `permission_groups` as Act's onboarding lists them; `activity_logs` and `entra_logs` are created by their submodules. See [`examples/`](examples) for a subscription and for a management group with logs.
+Set `management_group_id` instead of `subscription_id` to connect a management group. Pass `permission_groups` as Act's onboarding lists them. See [`examples/`](examples) for a subscription and for a management group with logs.
+
+To stream logs, add `activity_logs` and/or `entra_logs` to `permission_groups` and set `logs_event_hub`, as in Act's own Azure module. The root module then creates Act's Event Hub namespace with its hubs and receiver access for Act's service principal, with no management lock, and streams the activity log of every subscription in scope to it. Act never writes the tenant's Entra ID setting: with `entra_logs` the `entra_admin_step` output gives an Entra administrator the portal path, `az rest` command and Terraform snippet, or apply the `entra-logs` submodule yourself. The `event_hub_namespace_id` output feeds the `storage-account-logs` submodule. `logs_event_hub.subscription_id` must be the subscription the azurerm provider is configured for.
+
+```hcl
+module "act" {
+  source  = "act-security/act/azurerm"
+  version = "~> 0.2"
+
+  subscription_id      = "00000000-0000-0000-0000-000000000000"
+  deployment_id        = "5a7e2c1d-3b4f-4a6e-8c9d-0e1f2a3b4c5d"
+  binding_marker       = "[act:binding=example]"
+  service_principal_id = module.act_tenant.service_principal_id
+  permission_groups    = { access_map = {}, activity_logs = {}, entra_logs = {} }
+
+  logs_event_hub = {
+    subscription_id = "00000000-0000-0000-0000-000000000000"
+    location        = "westus"
+  }
+}
+```
+
+Without `logs_event_hub`, `activity_logs` and `entra_logs` change nothing in the root module and the `activity-logs` and `entra-logs` submodules apply as in 0.1.
 
 `assign_builtin_roles = false` is for a scope where another deployment already assigns the built-in roles to Act's service principal, because Azure refuses a second identical assignment. Set it before the first apply and never change it afterwards.
 
@@ -47,7 +69,7 @@ Terraform 1.5.7 or later, the AzureRM provider 4.x and, for `tenant`, the AzureA
 
 ## Permissions
 
-Act's service principal gets these roles at the subscription or management group and nothing else: exactly what Act requests when you connect Azure from the Act console. The files in [`permissions/`](permissions) are the only source; the modules and this section are built from them, and CI fails when this section drifts from them. The custom role's description carries `[act:deployment-version=20261116-fb05d8a2]`.
+Act's service principal gets these roles at the subscription or management group and nothing else: exactly what Act requests when you connect Azure from the Act console. The files in [`permissions/`](permissions) are the only source; the modules and this section are built from them, and CI fails when this section drifts from them. The custom role's description carries `[act:deployment-version=20261209-023aab2b]`.
 
 ### Custom role
 
@@ -115,7 +137,11 @@ Approving Act's app with Entra ID included grants it these application permissio
 | ---- | ------- |
 | azurerm | ~> 4.0 |
 
+## Modules
 
+| Name | Source | Version |
+| ---- | ------ | ------- |
+| activity\_logs | ./modules/activity-logs | n/a |
 
 ## Resources
 
@@ -136,20 +162,25 @@ Approving Act's app with Entra ID included grants it these application permissio
 | assign\_builtin\_roles | Assign the built-in roles to Act's service principal at the scope. Set to false only when another deployment on the same scope already assigns them, because Azure refuses a second identical assignment. Set it before the first apply and never change it: switching to false destroys assignments every deployment on the scope relies on. | `bool` | `true` | no |
 | custom\_role\_name | Name of the custom role. Null uses `ActScannerRole-<deployment_id>`, the name Act looks for. | `string` | `null` | no |
 | keep\_legacy\_builtin\_roles | With `permission_groups`, keep the Reader, AKS Cluster User and AKS RBAC Reader assignments of the original layout, also when `kubernetes` is off. Set it to true when a state that used the original layout switches to permission groups while other deployments share the scope. Ignored without `permission_groups`. | `bool` | `false` | no |
+| logs\_event\_hub | Where Act's log Event Hub lives. Set it with `activity_logs` or `entra_logs` in `permission_groups`; it is rejected without those groups. Left null, those groups change nothing here and the `activity-logs` and `entra-logs` submodules apply as before. Takes `subscription_id` (the subscription the azurerm provider is configured for), `location` (an Azure region name, default `westus`). The module creates the resource group, the namespace with its hubs, and Act's receiver access, with no management lock, and with `activity_logs` the activity log diagnostic setting on every subscription in scope. Act never writes the tenant's Entra ID setting: with `entra_logs` the `entra_admin_step` output gives an Entra administrator the values to create it, or apply the `entra-logs` submodule. The `event_hub_namespace_id` output feeds the `storage-account-logs` submodule. | `any` | `null` | no |
 | management\_group\_id | The management group to connect, with every subscription under it. Set exactly one of `subscription_id` and `management_group_id`. | `string` | `null` | no |
-| permission\_groups | The deployment's full set of permission groups, each set to {}: `access_map` (always on), `kubernetes`, `activity_logs` and `entra_logs`, as Act's onboarding lists them. Null keeps the original layout: the custom role plus Reader and the AKS roles as built-in assignments. Any map switches to permission groups: the custom role holds Reader's `*/read`, and with `kubernetes` also the AKS user credential action and an AKS RBAC Reader assignment. `activity_logs` and `entra_logs` change no role here; the `activity-logs` and `entra-logs` submodules create them. | `any` | `null` | no |
+| permission\_groups | The deployment's full set of permission groups, each set to {}: `access_map` (always on), `kubernetes`, `activity_logs` and `entra_logs`, as Act's onboarding lists them. Null keeps the original layout: the custom role plus Reader and the AKS roles as built-in assignments. Any map switches to permission groups: the custom role holds Reader's `*/read`, and with `kubernetes` also the AKS user credential action and an AKS RBAC Reader assignment. `activity_logs` and `entra_logs` change no role here. With `logs_event_hub` the root module builds their Event Hub and diagnostic settings; without it the `activity-logs` and `entra-logs` submodules do. | `any` | `null` | no |
 | subscription\_id | The subscription to connect. Set exactly one of `subscription_id` and `management_group_id`. | `string` | `null` | no |
 
 ## Outputs
 
 | Name | Description |
 | ---- | ----------- |
+| activity\_log\_setting\_ids | The activity log diagnostic setting on each subscription in scope, by subscription ID. Empty without `activity_logs`. |
 | azure\_tenant\_id | The Entra ID tenant the azurerm provider runs in. |
 | custom\_role\_actions | The actions the custom role holds. |
 | custom\_role\_id | Resource ID of the custom role definition. |
 | custom\_role\_name | Name of the custom role definition. |
 | deployment\_id | The deployment ID, passed through once every role exists. |
 | deployment\_version | The Act deployment version this release grants, stamped on the custom role's description as `[act:deployment-version=<version>]`. |
+| entra\_admin\_step | With entra\_logs and logs\_event\_hub: what an Entra admin needs to create the tenant's Entra ID diagnostic setting that streams to Act's Event Hub. The root module never creates that setting; the `entra-logs` submodule does. |
+| event\_hub\_names | The cloud-events hubs in the namespace, by log type, null without `logs_event_hub`. |
+| event\_hub\_namespace\_id | Resource ID of the Event Hub namespace the root module created with `logs_event_hub`, null without it. Pass it to `eventhub_namespace_id` of the `storage-account-logs` submodule. |
 | management\_group\_id | The connected management group, null for a subscription. |
 | permissions\_hash | SHA-256 over the permission files of this release. Compare it across versions to see whether an upgrade changes what Act can read. |
 | ready | Always true, and depends on the custom role and every assignment. Reference it, or any other output, from the Act resource that registers this deployment: Terraform then creates that resource after the roles and destroys it before them. |

@@ -20,15 +20,15 @@ output "service_principal_id" {
 
 output "eventhub_namespace_id" {
   description = "Act's Event Hub namespace."
-  value       = module.activity_logs.namespace_id
+  value       = module.act.event_hub_namespace_id
 }
 
 output "activity_log_setting_ids" {
   description = "The activity log diagnostic setting on each subscription under the management group."
-  value       = module.activity_logs.activity_log_setting_ids
+  value       = module.act.activity_log_setting_ids
 }
 
-output "entra_diagnostic_setting_id" {
-  description = "The tenant's Entra ID diagnostic setting."
-  value       = module.entra_logs.diagnostic_setting_id
+output "entra_admin_step" {
+  description = "What an Entra administrator needs to create the tenant's Entra ID diagnostic setting."
+  value       = module.act.entra_admin_step
 }

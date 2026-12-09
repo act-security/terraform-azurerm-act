@@ -12,6 +12,13 @@ mock_provider "azurerm" {
     }
   }
 
+  mock_data "azurerm_eventhub_namespace_authorization_rule" {
+    defaults = {
+      id   = "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/act-cloud-events-5a7e2c1d3b4f-rg/providers/Microsoft.EventHub/namespaces/act-events-westus-5a7e2c1d3b4f/authorizationRules/act-logs-writer"
+      send = true
+    }
+  }
+
   mock_data "azurerm_monitor_diagnostic_categories" {
     defaults = {
       metrics = ["Transaction"]
@@ -122,5 +129,39 @@ run "storage_account_logs_need_the_accounts_subscription" {
     }
   }
 
-  expect_failures = [data.azurerm_storage_account.target]
+  expect_failures = [
+    data.azurerm_storage_account.target,
+    data.azurerm_eventhub_namespace_authorization_rule.writer,
+  ]
+}
+
+run "storage_account_logs_need_a_writer_rule_with_send" {
+  command = plan
+
+  module {
+    source = "./modules/storage-account-logs"
+  }
+
+  override_data {
+    target = data.azurerm_eventhub_namespace_authorization_rule.writer
+    values = {
+      send = false
+    }
+  }
+
+  expect_failures = [data.azurerm_eventhub_namespace_authorization_rule.writer]
+}
+
+run "storage_account_logs_need_the_namespaces_subscription" {
+  command = plan
+
+  module {
+    source = "./modules/storage-account-logs"
+  }
+
+  variables {
+    eventhub_namespace_id = "/subscriptions/00000000-0000-0000-0000-000000000009/resourceGroups/rg/providers/Microsoft.EventHub/namespaces/act-events-westus-5a7e2c1d3b4f"
+  }
+
+  expect_failures = [data.azurerm_eventhub_namespace_authorization_rule.writer]
 }

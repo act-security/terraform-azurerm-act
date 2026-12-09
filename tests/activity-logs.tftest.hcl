@@ -1,4 +1,13 @@
 mock_provider "azurerm" {
+  mock_data "azurerm_eventhub_namespace" {
+    defaults = {
+      tags = {
+        "act:purpose"       = "cloud-events"
+        "act:connection-id" = "5a7e2c1d-3b4f-4a6e-8c9d-0e1f2a3b4c5d"
+      }
+    }
+  }
+
   mock_data "azurerm_management_group" {
     defaults = {
       all_subscription_ids = ["00000000-0000-0000-0000-00000000000a", "00000000-0000-0000-0000-00000000000b"]

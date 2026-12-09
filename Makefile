@@ -20,7 +20,9 @@ fmt-check:
 .PHONY: lint
 lint: node-deps
 	tflint --init
-	tflint --recursive --config $(CURDIR)/.tflint.hcl
+	for dir in $(MODULE_DIRS) $(EXAMPLE_DIRS); do \
+	  tflint --chdir=$$dir --config $(CURDIR)/.tflint.hcl; \
+	done
 	npx --no-install tsc --noEmit
 
 .PHONY: node-deps

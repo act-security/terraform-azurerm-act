@@ -21,20 +21,9 @@ module "act" {
   binding_marker       = var.binding_marker
   service_principal_id = module.tenant.service_principal_id
   permission_groups    = var.permission_groups
-}
 
-module "activity_logs" {
-  source = "../../modules/activity-logs"
-
-  deployment_id        = var.deployment_id
-  service_principal_id = module.tenant.service_principal_id
-  location             = var.location
-  management_group_id  = var.management_group_id
-}
-
-module "entra_logs" {
-  source = "../../modules/entra-logs"
-
-  deployment_id         = var.deployment_id
-  eventhub_namespace_id = module.activity_logs.namespace_id
+  logs_event_hub = {
+    subscription_id = var.events_subscription_id
+    location        = var.location
+  }
 }
