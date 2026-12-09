@@ -75,24 +75,6 @@ run "management_group_with_activity_and_entra_logs" {
   }
 }
 
-run "logs_event_hub_with_an_existing_namespace" {
-  command = plan
-
-  variables {
-    subscription_id   = "00000000-0000-0000-0000-000000000002"
-    permission_groups = { access_map = {}, activity_logs = {} }
-    logs_event_hub = {
-      subscription_id = "00000000-0000-0000-0000-000000000002"
-      namespace_id    = "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg/providers/Microsoft.EventHub/namespaces/existing"
-    }
-  }
-
-  assert {
-    condition     = length(module.activity_logs[0].eventhub_names) == 0 && output.event_hub_namespace_id == "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg/providers/Microsoft.EventHub/namespaces/existing"
-    error_message = "The existing namespace is reused and nothing is created in it."
-  }
-}
-
 run "access_map_only" {
   command = plan
 

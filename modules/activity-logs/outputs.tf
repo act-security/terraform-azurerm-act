@@ -1,24 +1,23 @@
 output "namespace_id" {
   description = "Resource ID of the Event Hub namespace, known once its hubs, rules, Act's access and the lock exist. Pass it to `eventhub_namespace_id` of the `entra-logs` and `storage-account-logs` submodules."
-  value       = local.namespace_id
+  value       = azurerm_eventhub_namespace.act.id
 
   depends_on = [
     azurerm_eventhub.act,
     azurerm_eventhub_namespace_authorization_rule.logs_writer,
     azurerm_role_assignment.receiver,
     azurerm_management_lock.namespace,
-    data.azurerm_eventhub.existing_activity_logs,
   ]
 }
 
 output "namespace_name" {
   description = "Name of the Event Hub namespace."
-  value       = local.namespace_name
+  value       = azurerm_eventhub_namespace.act.name
 }
 
 output "resource_group_name" {
   description = "Resource group holding the namespace."
-  value       = local.namespace_group
+  value       = azurerm_eventhub_namespace.act.resource_group_name
 }
 
 output "eventhub_names" {
@@ -27,8 +26,8 @@ output "eventhub_names" {
 }
 
 output "logs_writer_rule_id" {
-  description = "The Send-only `act-logs-writer` rule resource diagnostic settings write through, null with `existing_namespace_id`."
-  value       = one(azurerm_eventhub_namespace_authorization_rule.logs_writer[*].id)
+  description = "The Send-only `act-logs-writer` rule resource diagnostic settings write through."
+  value       = azurerm_eventhub_namespace_authorization_rule.logs_writer.id
 }
 
 output "root_manage_rule_id" {

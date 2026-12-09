@@ -88,14 +88,3 @@ variable "tags" {
   default     = {}
   nullable    = false
 }
-
-variable "existing_namespace_id" {
-  description = "Resource ID of an existing cloud-events namespace to use instead of creating one. It must carry the tags `act:purpose` = `cloud-events` and `act:connection-id` = `deployment_id` and already hold the `act-cloud-events-activity-logs` hub. The module then creates no resource group, namespace, hubs, `act-logs-writer` rule, receiver role assignment or lock, so `namespace_name`, `resource_group_name`, `create_resource_group`, `lock_namespace` and `tags` are ignored, and Act's access must already exist. The azurerm provider must be configured for the namespace's subscription."
-  type        = string
-  default     = null
-
-  validation {
-    condition     = var.existing_namespace_id == null || can(regex("(?i)^/subscriptions/[0-9a-f-]{36}/resourcegroups/[^/]+/providers/microsoft\\.eventhub/namespaces/[^/]+$", var.existing_namespace_id))
-    error_message = "existing_namespace_id must be an Event Hub namespace resource ID."
-  }
-}

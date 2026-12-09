@@ -30,8 +30,6 @@ Configure the `azurerm` provider for the subscription that holds the namespace. 
 | [azurerm_monitor_diagnostic_setting.activity_logs](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/monitor_diagnostic_setting) | resource |
 | [azurerm_resource_group.act](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/resource_group) | resource |
 | [azurerm_role_assignment.receiver](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
-| [azurerm_eventhub.existing_activity_logs](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/eventhub) | data source |
-| [azurerm_eventhub_namespace.existing](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/eventhub_namespace) | data source |
 | [azurerm_management_group.scope](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/management_group) | data source |
 | [azurerm_resource_group.existing](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/resource_group) | data source |
 
@@ -43,7 +41,6 @@ Configure the `azurerm` provider for the subscription that holds the namespace. 
 | location | Azure region of the namespace, such as `westus`. Resource logs stream only to an Event Hub in the resource's own region. | `string` | n/a | yes |
 | service\_principal\_id | Object ID of Act's service principal. It receives Azure Event Hubs Data Receiver on the namespace. | `string` | n/a | yes |
 | create\_resource\_group | Create the resource group in `location`. Set to false to use an existing group. | `bool` | `true` | no |
-| existing\_namespace\_id | Resource ID of an existing cloud-events namespace to use instead of creating one. It must carry the tags `act:purpose` = `cloud-events` and `act:connection-id` = `deployment_id` and already hold the `act-cloud-events-activity-logs` hub. The module then creates no resource group, namespace, hubs, `act-logs-writer` rule, receiver role assignment or lock, so `namespace_name`, `resource_group_name`, `create_resource_group`, `lock_namespace` and `tags` are ignored, and Act's access must already exist. The azurerm provider must be configured for the namespace's subscription. | `string` | `null` | no |
 | lock\_namespace | Put a CanNotDelete management lock on the namespace, so nothing outside this state deletes it or its hubs. Terraform removes the lock before it destroys the namespace. | `bool` | `true` | no |
 | management\_group\_id | A management group whose subscriptions all stream their activity log to the namespace. Subscriptions added to it later are covered on the next apply. | `string` | `null` | no |
 | namespace\_name | Name of the Event Hub namespace, global across Azure. Null uses `act-events-<location>-<first 12 hex characters of deployment_id>`. | `string` | `null` | no |
@@ -58,7 +55,7 @@ Configure the `azurerm` provider for the subscription that holds the namespace. 
 | activity\_log\_setting\_ids | The activity log diagnostic setting on each subscription, by subscription ID. |
 | eventhub\_names | The cloud-events hubs in the namespace, by log type. |
 | lock\_id | Resource ID of the management lock on the namespace, null when `lock_namespace` is false. |
-| logs\_writer\_rule\_id | The Send-only `act-logs-writer` rule resource diagnostic settings write through, null with `existing_namespace_id`. |
+| logs\_writer\_rule\_id | The Send-only `act-logs-writer` rule resource diagnostic settings write through. |
 | namespace\_id | Resource ID of the Event Hub namespace, known once its hubs, rules, Act's access and the lock exist. Pass it to `eventhub_namespace_id` of the `entra-logs` and `storage-account-logs` submodules. |
 | namespace\_name | Name of the Event Hub namespace. |
 | resource\_group\_name | Resource group holding the namespace. |

@@ -73,7 +73,7 @@ resource "azurerm_role_definition" "act" {
     }
 
     precondition {
-      condition     = var.logs_event_hub == null || try(var.logs_event_hub.namespace_id, null) != null || lower(data.azurerm_client_config.current.subscription_id) == lower(try(var.logs_event_hub.subscription_id, ""))
+      condition     = var.logs_event_hub == null || lower(data.azurerm_client_config.current.subscription_id) == lower(try(var.logs_event_hub.subscription_id, ""))
       error_message = "logs_event_hub.subscription_id must be the subscription the azurerm provider is configured for."
     }
 
@@ -106,11 +106,10 @@ module "activity_logs" {
   source = "./modules/activity-logs"
   count  = local.logs_on ? 1 : 0
 
-  deployment_id         = var.deployment_id
-  service_principal_id  = var.service_principal_id
-  location              = lower(coalesce(try(var.logs_event_hub.location, null), "westus"))
-  subscription_ids      = local.activity_logs_on && var.subscription_id != null ? [var.subscription_id] : []
-  management_group_id   = local.activity_logs_on ? var.management_group_id : null
-  existing_namespace_id = try(var.logs_event_hub.namespace_id, null)
-  lock_namespace        = false
+  deployment_id        = var.deployment_id
+  service_principal_id = var.service_principal_id
+  location             = lower(coalesce(try(var.logs_event_hub.location, null), "westus"))
+  subscription_ids     = local.activity_logs_on && var.subscription_id != null ? [var.subscription_id] : []
+  management_group_id  = local.activity_logs_on ? var.management_group_id : null
+  lock_namespace       = false
 }

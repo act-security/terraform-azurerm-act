@@ -145,28 +145,6 @@ run "logs_event_hub_in_another_subscription_fails" {
   expect_failures = [azurerm_role_definition.act]
 }
 
-run "existing_namespace_is_reused" {
-  command = plan
-
-  variables {
-    permission_groups = { activity_logs = {}, entra_logs = {} }
-    logs_event_hub = {
-      subscription_id = "00000000-0000-0000-0000-000000000009"
-      namespace_id    = "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg/providers/Microsoft.EventHub/namespaces/existing"
-    }
-  }
-
-  assert {
-    condition     = output.event_hub_namespace_id == "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg/providers/Microsoft.EventHub/namespaces/existing" && length(module.activity_logs[0].eventhub_names) == 0
-    error_message = "The existing namespace is used and no hubs are created."
-  }
-
-  assert {
-    condition     = length(module.activity_logs[0].activity_log_setting_ids) == 1 && output.entra_admin_step.namespace_id == output.event_hub_namespace_id
-    error_message = "Activity and Entra ID logs wire to the existing namespace."
-  }
-}
-
 run "logs_event_hub_rejects_unknown_keys" {
   command = plan
 
