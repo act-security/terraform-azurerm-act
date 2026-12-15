@@ -28,7 +28,7 @@ Point the providers at a sandbox tenant and subscription, approve Act's app ther
 
 ## Permissions
 
-`permissions/` is the only place permissions live: `manifest.json` names the custom role, the deployment version and the permission groups, and the other files list the custom role actions per group, the built-in roles and the Microsoft Graph application permissions. The custom role, the role assignments and the Permissions section of the README are all built from these files. The content mirrors what Act requests from the console; change it only together with Act's onboarding. Granting more is a breaking change: title the pull request `feat!:` so release-please cuts a major once the module is at 1.0.
+`permissions/` is the only place permissions live: `manifest.json` names the custom role, the deployment version and the permission groups, and the other files list the custom role actions per group, the built-in roles and the Microsoft Graph application permissions. The custom role, the role assignments and the Permissions section of the README are all built from these files. The content mirrors what Act requests from the console; change it only together with Act's onboarding. Granting more is a breaking change: title the pull request `feat!:` so release-please cuts a major version.
 
 `deployment_version` in `manifest.json` is the value Act reads from the custom role's description, `[act:deployment-version=<version>]`. Update it together with the permission content, to the version Act ships with that content.
 
