@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0](https://github.com/act-security/terraform-azurerm-act/compare/v0.2.0...v1.0.0) (2026-12-15)
+
+
+### Documentation
+
+* declare the module stable at 1.0 ([#5](https://github.com/act-security/terraform-azurerm-act/issues/5)) ([0e18e8e](https://github.com/act-security/terraform-azurerm-act/commit/0e18e8ea6aa715130cf3e64db2c2dc59d30efe92))
+
 ## [0.2.0](https://github.com/act-security/terraform-azurerm-act/compare/v0.1.0...v0.2.0) (2026-12-09)
 
 
