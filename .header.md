@@ -20,7 +20,7 @@ An Entra administrator approves Act's app once per tenant with the consent link 
 ```hcl
 module "act_tenant" {
   source  = "act-security/act/azurerm//modules/tenant"
-  version = "~> 0.1"
+  version = "~> 1.0"
 
   act_app_client_id = "00000000-0000-0000-0000-000000000000"
   consent_url       = "https://login.microsoftonline.com/organizations/adminconsent?client_id=00000000-0000-0000-0000-000000000000"
@@ -28,7 +28,7 @@ module "act_tenant" {
 
 module "act" {
   source  = "act-security/act/azurerm"
-  version = "~> 0.1"
+  version = "~> 1.0"
 
   subscription_id      = "00000000-0000-0000-0000-000000000000"
   deployment_id        = "5a7e2c1d-3b4f-4a6e-8c9d-0e1f2a3b4c5d"
@@ -44,7 +44,7 @@ To stream logs, add `activity_logs` and/or `entra_logs` to `permission_groups` a
 ```hcl
 module "act" {
   source  = "act-security/act/azurerm"
-  version = "~> 0.2"
+  version = "~> 1.0"
 
   subscription_id      = "00000000-0000-0000-0000-000000000000"
   deployment_id        = "5a7e2c1d-3b4f-4a6e-8c9d-0e1f2a3b4c5d"
