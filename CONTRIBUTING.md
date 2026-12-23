@@ -45,6 +45,6 @@ CI does not run on pull requests from forks. A maintainer reviews the diff, push
 
 ## Releases
 
-Maintainers merge the release pull request release-please opens. Merging it tags `vX.Y.Z`, and the Terraform Registry publishes the tag.
+Maintainers merge the release pull request release-please opens. Merging it tags `vX.Y.Z`, and the Terraform Registry publishes the tag. The release pull request also moves the exact `version` in the README examples, between the `x-release-please` markers in `.header.md`, to the new release.
 
 See also [SECURITY.md](SECURITY.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
