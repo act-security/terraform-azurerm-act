@@ -17,10 +17,11 @@ Its inputs are the onboarding values Act issues for the deployment (deployment I
 
 An Entra administrator approves Act's app once per tenant with the consent link from Act. Until then, `tenant` fails the plan and prints that link and the role to ask for.
 
+<!-- x-release-please-start-version -->
 ```hcl
 module "act_tenant" {
   source  = "act-security/act/azurerm//modules/tenant"
-  version = "~> 1.0"
+  version = "1.0.0"
 
   act_app_client_id = "00000000-0000-0000-0000-000000000000"
   consent_url       = "https://login.microsoftonline.com/organizations/adminconsent?client_id=00000000-0000-0000-0000-000000000000"
@@ -28,7 +29,7 @@ module "act_tenant" {
 
 module "act" {
   source  = "act-security/act/azurerm"
-  version = "~> 1.0"
+  version = "1.0.0"
 
   subscription_id      = "00000000-0000-0000-0000-000000000000"
   deployment_id        = "5a7e2c1d-3b4f-4a6e-8c9d-0e1f2a3b4c5d"
@@ -36,15 +37,17 @@ module "act" {
   service_principal_id = module.act_tenant.service_principal_id
 }
 ```
+<!-- x-release-please-end -->
 
 Set `management_group_id` instead of `subscription_id` to connect a management group. Pass `permission_groups` as Act's onboarding lists them. See [`examples/`](examples) for a subscription and for a management group with logs.
 
 To stream logs, add `activity_logs` and/or `entra_logs` to `permission_groups` and set `logs_event_hub`, as in Act's own Azure module. The root module then creates Act's Event Hub namespace with its hubs and receiver access for Act's service principal, with no management lock, and streams the activity log of every subscription in scope to it. Act never writes the tenant's Entra ID setting: with `entra_logs` the `entra_admin_step` output gives an Entra administrator the portal path, `az rest` command and Terraform snippet, or apply the `entra-logs` submodule yourself. The `event_hub_namespace_id` output feeds the `storage-account-logs` submodule. `logs_event_hub.subscription_id` must be the subscription the azurerm provider is configured for.
 
+<!-- x-release-please-start-version -->
 ```hcl
 module "act" {
   source  = "act-security/act/azurerm"
-  version = "~> 1.0"
+  version = "1.0.0"
 
   subscription_id      = "00000000-0000-0000-0000-000000000000"
   deployment_id        = "5a7e2c1d-3b4f-4a6e-8c9d-0e1f2a3b4c5d"
@@ -58,6 +61,7 @@ module "act" {
   }
 }
 ```
+<!-- x-release-please-end -->
 
 Without `logs_event_hub`, `activity_logs` and `entra_logs` change nothing in the root module and the `activity-logs` and `entra-logs` submodules apply as in 0.1.
 
