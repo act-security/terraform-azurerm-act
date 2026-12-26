@@ -73,7 +73,7 @@ Terraform 1.5.7 or later, the AzureRM provider 4.x and, for `tenant`, the AzureA
 
 ## Permissions
 
-Act's service principal gets these roles at the subscription or management group and nothing else: exactly what Act requests when you connect Azure from the Act console. The files in [`permissions/`](permissions) are the only source; the modules and this section are built from them, and CI fails when this section drifts from them. The custom role's description carries `[act:deployment-version=20261209-023aab2b]`.
+Act's service principal gets these roles at the subscription or management group and nothing else: exactly what Act requests when you connect Azure from the Act console. The files in [`permissions/`](permissions) are the only source; the modules and this section are built from them, and CI fails when this section drifts from them. The custom role's description carries `[act:deployment-version=20261226-ca53b997]`.
 
 ### Custom role
 
@@ -113,6 +113,7 @@ Set `permission_groups` to the groups Act's onboarding lists, each set to `{}`. 
 | ----- | -------------- | ---------- | ------------------- | -------------- |
 | `access_map` | **Access map.** Puts Reader's `*/read` in the custom role, so Act reads every resource through one role. | root module | `*/read` | none |
 | `kubernetes` | **Kubernetes inside AKS clusters.** Lets Act fetch the user kubeconfig of AKS clusters and read the Kubernetes objects inside them. | root module | `Microsoft.ContainerService/managedClusters/listClusterUserCredential/action` | `Azure Kubernetes Service RBAC Reader` |
+| `ai_services` | **AI services.** Lets Act read Foundry agents, models, vector stores and the MCP servers registered in API Center. | root module | none | `Cognitive Services Data Reader`, `Azure API Center Data Reader` |
 | `activity_logs` | **Activity logs.** Streams the activity log of every subscription in scope to Act's Event Hub, which Act reads as Azure Event Hubs Data Receiver. | [`modules/activity-logs`](modules/activity-logs) | none | none |
 | `entra_logs` | **Entra ID logs.** Streams the tenant's Entra ID audit and sign-in logs to Act's Event Hub. | [`modules/entra-logs`](modules/entra-logs) | none | none |
 
@@ -127,6 +128,10 @@ Approving Act's app with Entra ID included grants it these application permissio
 | [`RoleManagement.Read.All`](https://learn.microsoft.com/graph/permissions-reference) | `c7fbd983-d9aa-4fa7-84b8-17382c103bc4` | Reads Entra ID role definitions and assignments, including Privileged Identity Management. |
 | [`Policy.Read.All`](https://learn.microsoft.com/graph/permissions-reference) | `246dd0d5-5bd0-4def-940b-0421030a5b68` | Reads Conditional Access and the other tenant policies. |
 | [`AuditLog.Read.All`](https://learn.microsoft.com/graph/permissions-reference) | `b0afded3-3588-46d8-8b3d-9842eff778da` | Reads Entra ID audit and sign-in activity. |
+| [`AgentIdentity.Read.All`](https://learn.microsoft.com/graph/permissions-reference) | `b2b8f011-2898-4234-9092-5059f6c1ebfa` | Reads Entra Agent ID agent identities. |
+| [`AgentIdentityBlueprint.Read.All`](https://learn.microsoft.com/graph/permissions-reference) | `7547a7d1-36fa-4479-9c31-559a600eaa4f` | Reads agent identity blueprints. |
+| [`AgentIdentityBlueprintPrincipal.Read.All`](https://learn.microsoft.com/graph/permissions-reference) | `9361dea9-4524-493d-941d-f1b65aaf6c7c` | Reads the service principals of agent identity blueprints. |
+| [`AgentInstance.Read.All`](https://learn.microsoft.com/graph/permissions-reference) | `799a4732-85b8-4c67-b048-75f0e88a232b` | Reads agent instances in the agent registry. |
 
 ## Requirements
 

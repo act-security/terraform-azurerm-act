@@ -13,5 +13,17 @@
     "name": "Reader",
     "id": "acdd72a7-3385-48ef-bd42-f606fba81ae7",
     "reason": "Reads every resource in the scope, so Act can inventory what exists."
+  },
+  {
+    "name": "Cognitive Services Data Reader",
+    "id": "b59867f0-fa02-499b-be73-45a86b5b3e1c",
+    "reason": "Reads Foundry and Azure OpenAI data: agents, vector stores, files, fine-tuning jobs, evaluations and content filter blocklists. It can also read agent threads, messages and stored completions.",
+    "group_only": true
+  },
+  {
+    "name": "Azure API Center Data Reader",
+    "id": "c7244dfb-f447-457d-b2ba-3999044d1706",
+    "reason": "Reads the APIs and MCP servers registered in API Center.",
+    "group_only": true
   }
 ]

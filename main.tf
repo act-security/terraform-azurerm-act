@@ -33,7 +33,7 @@ locals {
   ])
   custom_role_actions = distinct(concat(local.core_actions, local.group_actions))
 
-  legacy_builtin_role_ids = keys(local.builtin_roles)
+  legacy_builtin_role_ids = [for id, role in local.builtin_roles : id if !try(role.group_only, false)]
   group_builtin_role_ids  = flatten([for group in local.role_groups : local.groups[group].builtin_role_ids])
   group_mode_builtin_role_ids = distinct(concat(
     var.keep_legacy_builtin_roles ? local.legacy_builtin_role_ids : [],
