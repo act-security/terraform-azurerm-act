@@ -29,8 +29,8 @@ run "finds_acts_service_principal" {
   }
 
   assert {
-    condition     = output.graph_app_roles["Directory.Read.All"] == "7ab1d382-f21e-4acd-a863-ba3e13f7da61" && length(output.graph_app_roles) == 5
-    error_message = "With Entra ID the output lists the five Graph application permissions."
+    condition     = output.graph_app_roles["Directory.Read.All"] == "7ab1d382-f21e-4acd-a863-ba3e13f7da61" && length(output.graph_app_roles) == 9
+    error_message = "With Entra ID the output lists the nine Graph application permissions."
   }
 }
 
