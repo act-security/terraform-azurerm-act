@@ -23,5 +23,25 @@
     "name": "AuditLog.Read.All",
     "id": "b0afded3-3588-46d8-8b3d-9842eff778da",
     "reason": "Reads Entra ID audit and sign-in activity."
+  },
+  {
+    "name": "AgentIdentity.Read.All",
+    "id": "b2b8f011-2898-4234-9092-5059f6c1ebfa",
+    "reason": "Reads Entra Agent ID agent identities."
+  },
+  {
+    "name": "AgentIdentityBlueprint.Read.All",
+    "id": "7547a7d1-36fa-4479-9c31-559a600eaa4f",
+    "reason": "Reads agent identity blueprints."
+  },
+  {
+    "name": "AgentIdentityBlueprintPrincipal.Read.All",
+    "id": "9361dea9-4524-493d-941d-f1b65aaf6c7c",
+    "reason": "Reads the service principals of agent identity blueprints."
+  },
+  {
+    "name": "AgentInstance.Read.All",
+    "id": "799a4732-85b8-4c67-b048-75f0e88a232b",
+    "reason": "Reads agent instances in the agent registry."
   }
 ]

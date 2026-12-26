@@ -1,5 +1,5 @@
 {
-  "deployment_version": "20261209-023aab2b",
+  "deployment_version": "20261226-ca53b997",
   "custom_role": {
     "name_prefix": "ActScannerRole",
     "description": "Custom role for Act Security to scan Azure resources",
@@ -24,6 +24,16 @@
       "actions_file": "kubernetes-actions.json",
       "builtin_role_ids": [
         "7f6c6a51-bcf8-42ba-9220-52d62157d7db"
+      ]
+    },
+    {
+      "group": "ai_services",
+      "label": "AI services",
+      "description": "Lets Act read Foundry agents, models, vector stores and the MCP servers registered in API Center.",
+      "module": ".",
+      "builtin_role_ids": [
+        "b59867f0-fa02-499b-be73-45a86b5b3e1c",
+        "c7244dfb-f447-457d-b2ba-3999044d1706"
       ]
     },
     {
