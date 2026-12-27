@@ -23,5 +23,10 @@
     "name": "AuditLog.Read.All",
     "id": "b0afded3-3588-46d8-8b3d-9842eff778da",
     "reason": "Reads Entra ID audit and sign-in activity."
+  },
+  {
+    "name": "AgentIdentity.Read.All",
+    "id": "b2b8f011-2898-4234-9092-5059f6c1ebfa",
+    "reason": "Reads Entra Agent ID agent identities."
   }
 ]
