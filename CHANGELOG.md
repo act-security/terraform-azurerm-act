@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.0](https://github.com/act-security/terraform-azurerm-act/compare/v1.0.0...v2.0.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* **RD-19112:** add Act's AI services permission group ([#8](https://github.com/act-security/terraform-azurerm-act/issues/8))
+
+### Features
+
+* **RD-19112:** add Act's AI services permission group ([#8](https://github.com/act-security/terraform-azurerm-act/issues/8)) ([52d5d1a](https://github.com/act-security/terraform-azurerm-act/commit/52d5d1af6abb26b6d96cbc1387b236607938ee83))
+
 ## [1.0.0](https://github.com/act-security/terraform-azurerm-act/compare/v0.2.0...v1.0.0) (2026-12-15)
 
 
