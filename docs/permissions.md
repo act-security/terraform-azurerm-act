@@ -1,6 +1,6 @@
 ## Permissions
 
-Act's service principal gets these roles at the subscription or management group and nothing else: exactly what Act requests when you connect Azure from the Act console. The files in [`permissions/`](permissions) are the only source; the modules and this section are built from them, and CI fails when this section drifts from them. The custom role's description carries `[act:deployment-version=20261227-2addea3b]`.
+Act's service principal gets these roles at the subscription or management group and nothing else: exactly what Act requests when you connect Azure from the Act console. The files in [`permissions/`](permissions) are the only source; the modules and this section are built from them, and CI fails when this section drifts from them. The custom role's description carries `[act:deployment-version=20261229-731175bd]`.
 
 ### Custom role
 
@@ -55,4 +55,3 @@ Approving Act's app with Entra ID included grants it these application permissio
 | [`RoleManagement.Read.All`](https://learn.microsoft.com/graph/permissions-reference) | `c7fbd983-d9aa-4fa7-84b8-17382c103bc4` | Reads Entra ID role definitions and assignments, including Privileged Identity Management. |
 | [`Policy.Read.All`](https://learn.microsoft.com/graph/permissions-reference) | `246dd0d5-5bd0-4def-940b-0421030a5b68` | Reads Conditional Access and the other tenant policies. |
 | [`AuditLog.Read.All`](https://learn.microsoft.com/graph/permissions-reference) | `b0afded3-3588-46d8-8b3d-9842eff778da` | Reads Entra ID audit and sign-in activity. |
-| [`AgentIdentity.Read.All`](https://learn.microsoft.com/graph/permissions-reference) | `b2b8f011-2898-4234-9092-5059f6c1ebfa` | Reads Entra Agent ID agent identities. |
