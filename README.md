@@ -73,7 +73,7 @@ Terraform 1.5.7 or later, the AzureRM provider 4.x and, for `tenant`, the AzureA
 
 ## Permissions
 
-Act's service principal gets these roles at the subscription or management group and nothing else: exactly what Act requests when you connect Azure from the Act console. The files in [`permissions/`](permissions) are the only source; the modules and this section are built from them, and CI fails when this section drifts from them. The custom role's description carries `[act:deployment-version=20261209-023aab2b]`.
+Act's service principal gets these roles at the subscription or management group and nothing else: exactly what Act requests when you connect Azure from the Act console. The files in [`permissions/`](permissions) are the only source; the modules and this section are built from them, and CI fails when this section drifts from them. The custom role's description carries `[act:deployment-version=20261229-731175bd]`.
 
 ### Custom role
 
@@ -113,6 +113,7 @@ Set `permission_groups` to the groups Act's onboarding lists, each set to `{}`. 
 | ----- | -------------- | ---------- | ------------------- | -------------- |
 | `access_map` | **Access map.** Puts Reader's `*/read` in the custom role, so Act reads every resource through one role. | root module | `*/read` | none |
 | `kubernetes` | **Kubernetes inside AKS clusters.** Lets Act fetch the user kubeconfig of AKS clusters and read the Kubernetes objects inside them. | root module | `Microsoft.ContainerService/managedClusters/listClusterUserCredential/action` | `Azure Kubernetes Service RBAC Reader` |
+| `ai_services` | **AI services.** Lets Act read Foundry agents, models and vector stores. | root module | none | `Cognitive Services Data Reader` |
 | `activity_logs` | **Activity logs.** Streams the activity log of every subscription in scope to Act's Event Hub, which Act reads as Azure Event Hubs Data Receiver. | [`modules/activity-logs`](modules/activity-logs) | none | none |
 | `entra_logs` | **Entra ID logs.** Streams the tenant's Entra ID audit and sign-in logs to Act's Event Hub. | [`modules/entra-logs`](modules/entra-logs) | none | none |
 
