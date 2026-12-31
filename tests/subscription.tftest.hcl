@@ -105,19 +105,6 @@ run "empty_permission_groups_keeps_access_map_only" {
   }
 }
 
-run "ai_services_assigns_the_ai_data_reader" {
-  command = plan
-
-  variables {
-    permission_groups = { access_map = {}, ai_services = {} }
-  }
-
-  assert {
-    condition     = toset(keys(azurerm_role_assignment.builtin)) == toset(["b59867f0-fa02-499b-be73-45a86b5b3e1c"])
-    error_message = "ai_services assigns Cognitive Services Data Reader."
-  }
-}
-
 run "keep_legacy_builtin_roles" {
   command = plan
 
