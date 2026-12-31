@@ -35,9 +35,6 @@ const ManifestSchema = z.strictObject({
 
 const ActionsFileSchema = z.array(ActionSchema).min(1)
 const NamedIdsFileSchema = z.array(z.strictObject({ name: z.string().min(1), id: z.guid(), reason: z.string().min(1) })).min(1)
-const BuiltinRolesFileSchema = z
-  .array(z.strictObject({ name: z.string().min(1), id: z.guid(), reason: z.string().min(1), group_only: z.literal(true).optional() }))
-  .min(1)
 
 const CliSchema = z.union([
   z.strictObject({ mode: z.literal('write'), target: z.string().min(1) }),
@@ -46,14 +43,14 @@ const CliSchema = z.union([
 
 type Manifest = z.infer<typeof ManifestSchema>
 type PermissionGroup = Manifest['permission_groups'][number]
-type NamedId = z.infer<typeof BuiltinRolesFileSchema>[number]
+type NamedId = z.infer<typeof NamedIdsFileSchema>[number]
 
 main()
 
 function main(): void {
   const cli = parseCliOrExit()
   const manifest = loadManifest()
-  const builtinRoles = loadPermissionFile({ file: manifest.builtin_roles_file, schema: BuiltinRolesFileSchema })
+  const builtinRoles = loadPermissionFile({ file: manifest.builtin_roles_file, schema: NamedIdsFileSchema })
   assertGroupsAreConsistent({ manifest, builtinRoles })
   const markdown = renderPermissionsDoc({ manifest, builtinRoles })
   match(cli)
@@ -120,7 +117,7 @@ function renderPermissionsDoc({ manifest, builtinRoles }: { manifest: Manifest; 
     '',
     '| Role | ID | Why |',
     '| ---- | -- | --- |',
-    ...builtinRoles.filter((role) => !role.group_only).map((role) => `| [${role.name}](${BUILTIN_ROLES_DOCS}) | \`${role.id}\` | ${role.reason} |`),
+    ...builtinRoles.map((role) => `| [${role.name}](${BUILTIN_ROLES_DOCS}) | \`${role.id}\` | ${role.reason} |`),
     '',
     '### Permission groups',
     '',
